@@ -1,0 +1,16 @@
+config.h/cpp:
+	read config values from HOME/.confit/wallpaper-manager/config.conf
+	values:
+		wallpaper_engine_path: path to wallpaper engine workshop content
+		video_command: command to run for video wallpapers
+		image_command: command to run for image wallpapers
+		wallpaper_engine_command: command to run for wallpaper engine wallpapers
+		pywal_command: command to run for pywal16/color scheme generation
+readwrite.h/cpp
+	read and write to the metadata file at HOME/.config/wallpaper-manager/metadata.json
+	read_wallpapers: read
+	write_wallpapers: write
+	struct State: struct defining in program metadata structure
+cwallpaper.cpp:
+	print_metadata: prints metadata from central list created by read_wallpapers
+	main: main function, start of program
