@@ -40,7 +40,18 @@ void print_metadata(vector<State> data) {
 int main(int argc, char *argv[]) {
   Config::getInstance().init();
   Config::getInstance().loadFile();
-  int i = 0;
+  int i = 1;
+  if (i == argc) {
+    cout << "usage: cwallpaper <option>" << endl;
+    cout << "options:\n -i: init/autostart\n -p: print wallpapers\n -a "
+            "id/nickname: set the specified wallpaper on all monitors\n -s "
+            "id/nickname monitor: set the specified wallpaper on specific "
+            "monitor"
+         << endl;
+    cout << "example:\n cwallpaper -s hyprlandwall2 DP-1" << endl;
+
+    exit(0);
+  }
   while (i < argc) {
     if (strcmp(argv[i], "-p") == 0) {
       export_weproj();
@@ -173,7 +184,16 @@ int main(int argc, char *argv[]) {
       }
       i += 1;
     } else {
-      i += 1; // Fallback to handle unknown tokens and prevent infinite loops
+      // i += 1; // Fallback to handle unknown tokens and prevent infinite loops
+      cout << "unknown option: " << argv[i] << endl;
+      cout << "usage: cwallpaper <option>" << endl;
+      cout << "options:\n -i: init/autostart\n -p: print wallpapers\n -a "
+              "id/nickname: set the specified wallpaper on all monitors\n -s "
+              "id/nickname monitor: set the specified wallpaper on specific "
+              "monitor"
+           << endl;
+      cout << "example:\n cwallpaper -s hyprlandwall2 DP-1" << endl;
+      exit(0);
     }
   }
   write_wallpapers(Config::getInstance().metadata,
