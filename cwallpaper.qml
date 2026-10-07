@@ -1,0 +1,111 @@
+import "./workshopParser.js" as Workshop
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Io
+
+ShellRoot {
+    id: root
+
+    // Your final memory-efficient array model
+    property var wallpaperList: []
+    property var home: Quickshell.env("HOME")
+    property var procResponce: proc.text() 
+    Component.onCompleted: {
+        var tempwallpaperList = Workshop.loadMetadata();
+        var templist = Workshop.loadWallpaperEngineId();
+        root.wallpaperList = tempwallpaperList.concat(Workshop.parseProjectJsons(templist, singleWorker))
+    }
+
+    Process {
+        id: proc
+        running: false
+        stdout: StdioCollector {
+            onStreamFinished: procResponce = this.text()
+        }
+    }
+
+    // Internal array to hold your workshop IDs
+    FileView {
+        id: singleWorker
+
+        blockAllReads: true
+    }
+
+    PanelWindow {
+        readonly property int screenwidth: Screen.width
+        readonly property int pixelSize: 20
+        required property var modelData
+        readonly property int rspace: 10
+        property var ccolor: "red"
+
+        focusable: false
+        aboveWindows: false
+        //color: "#80000000"
+        color: "transparent"
+        width: rect.width
+        height: rect.height
+
+        anchors {
+            top: false
+            bottom: false
+            left: false
+            right: false
+        }
+
+        Rectangle {
+            id: rect
+
+            //color: "#B0000000"
+            color: "red"
+            radius: 15
+            width: 1200
+            height: 820
+
+            // Example layout rendering the items
+            GridView {
+                id: gv
+                anchors.margins: 15
+                cellWidth: (rect.width-30) / 6
+                cellHeight: 200
+                anchors.fill: parent
+                model: root.wallpaperList
+
+                delegate: RowLayout {
+                    implicitWidth: gv.cellWidth
+                    implicitHeight: gv.cellHeight
+                    Rectangle{
+                        implicitWidth: parent.implicitWidth
+                        implicitHeight: parent.implicitHeight
+                    
+                    Image {
+                        // modelData maps cleanly to your JS object keys
+                        height: parent.implicitHeight
+                        width: parent.implicitWidth
+                        source: "file://" + modelData.preview
+                        fillMode: Image.PreserveAspectFit
+                        Text {
+                        width: parent.width
+                        height: parent.height
+                        text: modelData.nickname
+                        style: Text.Outline
+                        styleColor: "red"
+                        color: "white"
+                        font.pixelSize: 12
+                        elide: Text.ElideRight
+                        horizontalAlignment: Text.AlignHCenter
+                    }
+                    }
+                    
+
+                    
+                    }
+                }
+
+            }
+
+        }
+
+    }
+
+}

@@ -2,7 +2,9 @@
 #include "colorpallet.h"
 #include "config.h"
 #include "readwrite.h"
+#include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <iostream>
 #include <nlohmann/json.hpp>
 #include <string>
@@ -35,15 +37,147 @@ void print_metadata(vector<State> data) {
   cout << "========================================\n";
 }
 
-int main() {
+int main(int argc, char *argv[]) {
   Config::getInstance().init();
   Config::getInstance().loadFile();
-  cout << Config::getInstance().metadata[0].nickname << " "
-       << &Config::getInstance().monitors << endl;
-  // setwallpaper(read_we_projects()[5], Config::getInstance().monitors[0]);
-  // setwallpaper(Config::getInstance().activemons[0]);
-  // write_wallpapers(Config::getInstance().metadata,
-  //                  Config::getInstance().activemons);
-  export_weproj();
-  return 0;
+  int i = 0;
+  while (i < argc) {
+    if (strcmp(argv[i], "-p") == 0) {
+      export_weproj();
+      i += 1; // Advance past "-p"
+    } else if (strcmp(argv[i], "-s") == 0) {
+      // Safety check: ensure there is at least an ID/nickname argument
+      // following "-s"
+      if (i + 1 >= argc) {
+        cerr << "Error: -s requires an ID or nickname." << endl;
+        exit(1);
+      }
+
+      size_t pos = 0;
+      i += 1; // Move to the ID/Nickname
+      uint64_t id;
+      try {
+        id = stoull(argv[i], &pos);
+      } catch (const invalid_argument &e) {
+      };
+      if (pos == string(argv[i]).length()) {
+        vector<State> projects = read_we_projects();
+        auto stat =
+            find_if(projects.begin(), projects.end(), [id](const State &stol) {
+              if (const auto *val = std::get_if<uint64_t>(&stol.path)) {
+                return *val == id;
+              }
+              return false;
+            });
+
+        if (stat != projects.end()) {
+          // Safety check: check if the NEXT argument (the monitor) exists
+          if (i + 1 >= argc) {
+            cerr << "no monitor" << endl;
+            exit(1);
+          }
+          i += 1; // Move to the monitor argument
+
+          if (find(Config::getInstance().monitors.begin(),
+                   Config::getInstance().monitors.end(),
+                   argv[i]) != Config::getInstance().monitors.end()) {
+            setwallpaper(*stat, string(argv[i]));
+          }
+        }
+      } else {
+        string name = argv[i];
+        auto stat0 = find_if(
+            Config::getInstance().metadata.begin(),
+            Config::getInstance().metadata.end(), [name](const State &stol0) {
+              return stol0.nickname == name; // Simplified clean string match
+            });
+        if (stat0 != Config::getInstance().metadata.end()) {
+          // Safety check: check if the NEXT argument (the monitor) exists
+          if (i + 1 >= argc) {
+            cerr << "no monitor" << endl;
+            exit(1);
+          }
+          i += 1; // Move to the monitor argument
+
+          if (find(Config::getInstance().monitors.begin(),
+                   Config::getInstance().monitors.end(),
+                   argv[i]) != Config::getInstance().monitors.end()) {
+            setwallpaper(*stat0, string(argv[i]));
+          }
+        } else {
+          cerr << "not a name of wallpaper" << endl;
+          exit(1);
+        }
+      }
+      i += 1; // Move past the last processed piece of the "-s" sequence
+    } else if (strcmp(argv[i], "-a") == 0) {
+      if (i + 1 >= argc) {
+        // This remains out of absolute necessity to prevent a segmentation
+        // fault
+        cerr << "Error: -a requires an ID or nickname." << endl;
+        exit(1);
+      }
+
+      size_t pos = 0;
+      i += 1; // Move to the ID/Nickname argument
+
+      uint64_t id = 0;
+      bool is_numeric = false;
+
+      try {
+        id = stoull(argv[i], &pos);
+        is_numeric = (pos == string(argv[i]).length());
+      } catch (const invalid_argument &e) {
+        // COMPLETELY SILENT: We don't print anything because it's just a text
+        // nickname
+        is_numeric = false;
+      } catch (const out_of_range &e) {
+        // COMPLETELY SILENT: Disregard numbers that overflow the integer size
+        // boundaries
+        is_numeric = false;
+      }
+
+      if (is_numeric) {
+        vector<State> projects = read_we_projects();
+        auto stat =
+            find_if(projects.begin(), projects.end(), [id](const State &stol) {
+              if (const auto *val = std::get_if<uint64_t>(&stol.path)) {
+                return *val == id;
+              }
+              return false;
+            });
+
+        if (stat != projects.end()) {
+          for (const string &str : Config::getInstance().monitors) {
+            setwallpaper(*stat, str);
+          }
+        }
+      } else {
+        string name = argv[i];
+        auto stat0 = find_if(
+            Config::getInstance().metadata.begin(),
+            Config::getInstance().metadata.end(),
+            [name](const State &stol0) { return stol0.nickname == name; });
+
+        if (stat0 != Config::getInstance().metadata.end()) {
+          for (const string &str : Config::getInstance().monitors) {
+            setwallpaper(*stat0, str);
+          }
+        }
+      }
+
+      i += 1;
+    } else if (strcmp(argv[i], "-i") == 0) {
+      for (active &st : Config::getInstance().activemons) {
+        setwallpaper(st);
+      }
+      i += 1;
+    } else {
+      i += 1; // Fallback to handle unknown tokens and prevent infinite loops
+    }
+  }
+  write_wallpapers(Config::getInstance().metadata,
+                   Config::getInstance().activemons);
+  return 0; // FIX: Correctly placed
+            // outside the loop block!
 }

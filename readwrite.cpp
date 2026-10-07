@@ -80,7 +80,7 @@ vector<State> read_wallpapers() {
   MetadataFile.close();
   // start parsing
   try {
-    for (const auto &item : json_data) {
+    for (auto &item : json_data) {
       State s;
       if (item.contains("path")) {
         s.path = item["path"].get<string>();
@@ -168,7 +168,7 @@ vector<State> read_we_projects() {
   if (!fs::exists(we_path) || !fs::is_directory(we_path)) {
     std::cerr << "Root directory does not exist or is not a folder.\n";
   }
-  for (const auto &project : fs::directory_iterator(we_path)) {
+  for (auto &project : fs::directory_iterator(we_path)) {
     if (filesystem::is_regular_file(project.path().string() +
                                     "/project.json")) {
       ifstream projectfile(project.path().string() + "/project.json");
