@@ -88,7 +88,7 @@ bool createColorPallet(const std::string &path, const std::string &name) {
   }
 }
 
-bool applyColorPallet(const std::string &name) {
+bool applyColorPallet(const State &name, bool retry = true) {
   pid_t pid = fork();
 
   if (pid < 0) {
@@ -100,7 +100,7 @@ bool applyColorPallet(const std::string &name) {
 
     while (stream >> word) {
       if (word == "{name}") {
-        command_list.push_back(name);
+        command_list.push_back(name.nickname);
       } else {
         command_list.push_back(word);
       }
@@ -122,6 +122,13 @@ bool applyColorPallet(const std::string &name) {
       int exit_code = WEXITSTATUS(status);
       if (exit_code == 0) {
         return true;
+      } else if (exit_code == 1) {
+        std::cerr << "pywall exited with error: " << exit_code << "\n";
+        if (retry) {
+          cerr << "trying to re/gen color profile" << endl;
+          createColorPallet(name.preview, name.nickname);
+          applyColorPallet(name, false);
+        }
       } else {
         std::cerr << "pywall exited with error: " << exit_code << "\n";
       }

@@ -1,5 +1,4 @@
 #include "changewp.h"
-#include "colorpallet.h"
 #include "config.h"
 #include "readwrite.h"
 #include <cstddef>
@@ -54,6 +53,7 @@ int main(int argc, char *argv[]) {
   }
   while (i < argc) {
     if (strcmp(argv[i], "-p") == 0) {
+      print_metadata(Config::getInstance().metadata);
       export_weproj();
       i += 1; // Advance past "-p"
     } else if (strcmp(argv[i], "-s") == 0) {

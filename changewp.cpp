@@ -1,4 +1,5 @@
 #include "changewp.h"
+#include "colorpallet.h"
 #include "config.h"
 #include "readwrite.h"
 #include <algorithm>
@@ -72,6 +73,7 @@ void setwallpaper(const State &state, const string &monitor) {
         }
       }
     }
+    applyColorPallet(state);
     vector<char *> argv;
     for (auto &str : command_list) {
       argv.push_back(&str[0]);
