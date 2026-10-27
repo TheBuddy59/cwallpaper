@@ -14,7 +14,7 @@
 using namespace std;
 using json = nlohmann::json;
 
-void print_metadata(vector<State> data) {
+void print_metadata_pretty(vector<State> data) {
   for (const auto &entry : data) {
     cout << "========================================\n";
     cout << "Nickname : " << entry.nickname << "\n";
@@ -36,6 +36,14 @@ void print_metadata(vector<State> data) {
   cout << "========================================\n";
 }
 
+void print_metadata(vector<State> data) {
+  json item = json::array();
+  for (auto &data : data) {
+    item.push_back(data);
+  }
+  cout << item.dump();
+}
+
 int main(int argc, char *argv[]) {
   Config::getInstance().init();
   Config::getInstance().loadFile();
@@ -53,8 +61,11 @@ int main(int argc, char *argv[]) {
   }
   while (i < argc) {
     if (strcmp(argv[i], "-p") == 0) {
+      cout << "{\n \"useradded\": ";
       print_metadata(Config::getInstance().metadata);
+      cout << ",\n \"wallpaperegine\": ";
       export_weproj();
+      cout << "}" << endl;
       i += 1; // Advance past "-p"
     } else if (strcmp(argv[i], "-s") == 0) {
       // Safety check: ensure there is at least an ID/nickname argument
@@ -92,7 +103,8 @@ int main(int argc, char *argv[]) {
           if (find(Config::getInstance().monitors.begin(),
                    Config::getInstance().monitors.end(),
                    argv[i]) != Config::getInstance().monitors.end()) {
-            setwallpaper(*stat, string(argv[i]));
+            string str(argv[i]);
+            setwallpaper(*stat, str);
           }
         }
       } else {
@@ -113,7 +125,8 @@ int main(int argc, char *argv[]) {
           if (find(Config::getInstance().monitors.begin(),
                    Config::getInstance().monitors.end(),
                    argv[i]) != Config::getInstance().monitors.end()) {
-            setwallpaper(*stat0, string(argv[i]));
+            string str(argv[i]);
+            setwallpaper(*stat0, str);
           }
         } else {
           cerr << "not a name of wallpaper" << endl;

@@ -164,7 +164,6 @@ vector<State> read_we_projects() {
   vector<State> papers;
   string we_path = Config::getInstance().wallpaper_engine_path;
   json json_data;
-  cout << we_path << endl;
   if (!fs::exists(we_path) || !fs::is_directory(we_path)) {
     std::cerr << "Root directory does not exist or is not a folder.\n";
   }
@@ -186,8 +185,6 @@ vector<State> read_we_projects() {
         continue;
       }
       State temp;
-      cout << project.path().string() << endl;
-      cout << project.path().filename() << endl;
       string type = json_data["type"].get<string>();
       if (type != "scene" && type != "video" && type != "Scene" &&
           type != "Video") {
