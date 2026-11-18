@@ -1,3 +1,4 @@
+#include "config.h"
 #include "cwallui.h"
 #include <QApplication>
 #include <iterator>
@@ -7,9 +8,11 @@
 
 int main(int argc, char *argv[]) {
   // Force native Wayland layer shell rendering
+  Config::getInstance().init();
+  Config::getInstance().loadFile();
   qputenv("QT_QPA_PLATFORM", "wayland");
   QApplication app(argc, argv);
-
+  vector<string> monitors = Config::getInstance().monitors;
   std::vector<active> activeWallpapers = read_Active();
   std::vector<State> userwallpapers = read_wallpapers();
   std::vector<State> wallpaper_engine = read_we_projects();

@@ -1,5 +1,6 @@
 #include <cstdint>
 #include <nlohmann/json.hpp>
+#include <nlohmann/json_fwd.hpp>
 #include <string>
 #include <variant>
 #include <vector>
@@ -27,6 +28,8 @@ template <typename... Ts> struct adl_serializer<std::variant<Ts...>> {
 };
 
 NLOHMANN_JSON_NAMESPACE_END
+
+nlohmann::json get_colors();
 
 struct State {
   variant<uint64_t, string> path;

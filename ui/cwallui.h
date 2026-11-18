@@ -23,8 +23,21 @@ private:
   void smoothEnsureWidgetVisible(QScrollArea *scrollArea, QWidget *childWidget,
                                  int durationMs = 500);
   QGridLayout *m_gridLayout;
+  QHBoxLayout *m_monitor_box = nullptr;
   // Track which widget is currently selected
   void selectNewCard(QWidget *newCard); // Helper function to handle switching
   QWidget *currentSelectedCard = nullptr;
   bool eventFilter(QObject *watched, QEvent *event);
+};
+
+class cardWidget : public QWidget {
+  Q_OBJECT
+
+public:
+  explicit cardWidget(QWidget *parent = nullptr);
+  void setState(State state) { m_state = state; }
+  State getState() const { return m_state; }
+
+private:
+  State m_state;
 };

@@ -78,6 +78,7 @@ void Config::init() {
   activemons = read_Active();
   metadata = read_wallpapers();
   monitors = get_monitors();
+  colors = get_colors();
 }
 
 bool Config::loadFile() {

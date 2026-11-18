@@ -10,7 +10,7 @@ find_package(Qt6 REQUIRED COMPONENTS Core Gui GuiPrivate Widgets WaylandClient)
 find_package(LayerShellQt REQUIRED)
 
 # Create the static library target
-add_executable(cwallui cwallui.h cwallui.cpp main.cpp ../readwrite.cpp ../config.cpp)
+add_executable(cwallui cwallui.h cwallui.cpp main.cpp ../readwrite.cpp ../config.cpp ../changewp.cpp ../colorpallet.cpp)
 
 # Bind the Qt libraries to your sub-project target
 target_link_libraries(cwallui PUBLIC 

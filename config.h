@@ -23,6 +23,7 @@ public:
   vector<active> activemons;
   vector<State> metadata;
   vector<string> monitors;
+  nlohmann::json colors;
   void init();
 
 private:

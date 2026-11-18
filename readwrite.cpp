@@ -26,6 +26,74 @@ json export_weproj() {
   return item;
 }
 
+nlohmann::json get_colors() {
+  if (!std::filesystem::exists(
+          Config::getInstance().HOME +
+          "/.config/wallpaper-manager/active_theme.json")) {
+    return json{{"checksum", "None"},
+                {"wallpaper", "None"},
+                {"alpha", 100},
+                {"special",
+                 {{"background", "#073642"},
+                  {"foreground", "#fdf6e3"},
+                  {"cursor", "#dc322f"}}},
+                {"colors",
+                 {{"color0", "#073642"},
+                  {"color1", "#dc322f"},
+                  {"color2", "#859900"},
+                  {"color3", "#b58900"},
+                  {"color4", "#268bd2"},
+                  {"color5", "#d33682"},
+                  {"color6", "#2aa198"},
+                  {"color7", "#eee8d5"},
+                  {"color8", "#6c7c80"},
+                  {"color9", "#dc322f"},
+                  {"color10", "#859900"},
+                  {"color11", "#b58900"},
+                  {"color12", "#268bd2"},
+                  {"color13", "#d33682"},
+                  {"color14", "#2aa198"},
+                  {"color15", "#eee8d5"}}}};
+    ;
+  } else {
+    ifstream indata(Config::getInstance().HOME +
+                    "/.config/wallpaper-manager/active_theme.json");
+    if (!indata.is_open()) {
+      cerr << "Failed to open config" << endl;
+    }
+    try {
+      return json::parse(indata);
+    } catch (json::parse_error &e) {
+      cerr << "json error, missing or incorrect field: " << e.what() << endl;
+    }
+  }
+  return json{{"checksum", "None"},
+              {"wallpaper", "None"},
+              {"alpha", 100},
+              {"special",
+               {{"background", "#073642"},
+                {"foreground", "#fdf6e3"},
+                {"cursor", "#dc322f"}}},
+              {"colors",
+               {{"color0", "#073642"},
+                {"color1", "#dc322f"},
+                {"color2", "#859900"},
+                {"color3", "#b58900"},
+                {"color4", "#268bd2"},
+                {"color5", "#d33682"},
+                {"color6", "#2aa198"},
+                {"color7", "#eee8d5"},
+                {"color8", "#6c7c80"},
+                {"color9", "#dc322f"},
+                {"color10", "#859900"},
+                {"color11", "#b58900"},
+                {"color12", "#268bd2"},
+                {"color13", "#d33682"},
+                {"color14", "#2aa198"},
+                {"color15", "#eee8d5"}}}};
+  ;
+}
+
 vector<active> read_Active() {
   vector<active> activevect;
   json activedata;
@@ -158,6 +226,7 @@ void write_wallpapers(const vector<State> &metadata,
     OutFile << output;
     OutFile.close();
   }
+  Config::getInstance().colors = get_colors();
 }
 
 vector<State> read_we_projects() {

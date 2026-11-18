@@ -1,25 +1,38 @@
 #include "cwallui.h"
+#include "config.h"
+#include "readwrite.h"
 #include <LayerShellQt/window.h>
+#include <QCheckBox>
 #include <QGuiApplication>
+#include <QHBoxLayout>
 #include <QKeyEvent>
+#include <QPushButton>
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QStyle>
 #include <QVBoxLayout>
 #include <QWindow>
+#include <changewp.h>
+#include <colorpallet.h>
+#include <qboxlayout.h>
+#include <qcheckbox.h>
 #include <qdebug.h>
 #include <qlabel.h>
 #include <qnamespace.h>
+#include <qobject.h>
 #include <qpa/qplatformnativeinterface.h>
+#include <qpushbutton.h>
+#include <qscrollarea.h>
 #include <qsize.h>
 #include <qsizepolicy.h>
 #include <qwidget.h>
+#include <unistd.h>
 
 ShellWindow::ShellWindow(QWidget *parent) : QWidget(parent) {
   this->setAttribute(Qt::WA_TranslucentBackground);
   this->setWindowFlags(Qt::FramelessWindowHint);
   this->setStyleSheet("QWidget {"
-                      "  background-color: red;"
+                      "  background-color: transparent;"
                       "  border-radius: 15px;"
                       "}");
   this->createWinId();
@@ -29,19 +42,28 @@ ShellWindow::ShellWindow(QWidget *parent) : QWidget(parent) {
   if (winHandle) {
     LayerShellQt::Window *layerWindow = LayerShellQt::Window::get(winHandle);
     if (layerWindow) {
-      layerWindow->setLayer(LayerShellQt::Window::LayerBottom);
+      layerWindow->setLayer(LayerShellQt::Window::LayerTop);
       layerWindow->setKeyboardInteractivity(
           LayerShellQt::Window::KeyboardInteractivityOnDemand);
       layerWindow->setAnchors(LayerShellQt::Window::Anchors(0));
       layerWindow->setDesiredSize(QSize(1200, 820));
+      layerWindow->setWantsToBeOnActiveScreen(true);
     }
   }
   QVBoxLayout *mainLayout = new QVBoxLayout(this);
   mainLayout->setContentsMargins(0, 0, 0, 0);
   QWidget *container = new QWidget(this);
   container->setObjectName("MainContainer");
+  QString color(string(Config::getInstance()
+                           .colors["special"]
+                           .get<nlohmann::json>()["background"]
+                           .get<string>())
+                    .substr(1)
+                    .c_str());
   container->setStyleSheet("QWidget#MainContainer {"
-                           "  background-color: red;"
+                           "  background-color: #ff" +
+                           color +
+                           ";"
                            "  border-radius: 15px;"
                            "}");
 
@@ -50,6 +72,108 @@ ShellWindow::ShellWindow(QWidget *parent) : QWidget(parent) {
   // main gridview starts here
   QVBoxLayout *containerLayout = new QVBoxLayout(container);
   containerLayout->setContentsMargins(5, 5, 5, 5);
+
+  QScrollArea *monitorscroll = new QScrollArea(container);
+  monitorscroll->setObjectName("Horizontal_scroll");
+  monitorscroll->setWidgetResizable(true);
+  monitorscroll->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Minimum);
+  monitorscroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+  monitorscroll->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+  monitorscroll->viewport()->installEventFilter(this);
+  QWidget *moncont = new QWidget(monitorscroll);
+  moncont->setObjectName(QString::fromStdString("monitorsel"));
+  moncont->setStyleSheet(
+      "QWidget#monitorsel {"
+      "  background-color: " +
+      QString::fromStdString(Config::getInstance()
+                                 .colors["colors"]
+                                 .get<nlohmann::json>()["color8"]
+                                 .get<string>()) +
+      ";"
+      "  border-radius: 10px;"
+      "}");
+  moncont->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+
+  QHBoxLayout *monitor_box = new QHBoxLayout(moncont);
+  monitor_box->setContentsMargins(0, 0, 0, 0);
+  monitor_box->setSizeConstraint(QLayout::SetMinAndMaxSize);
+  monitorscroll->setWidget(moncont);
+  monitorscroll->setFixedHeight(24);
+
+  if (Config::getInstance().monitors.size() > 1) {
+    for (int x = 0; x < Config::getInstance().monitors.size(); x++) {
+      QCheckBox *cbox = new QCheckBox(
+          QString::fromStdString(Config::getInstance().monitors.at(x)),
+          moncont);
+      cbox->setObjectName(QString::fromStdString("monitorcheck"));
+      cbox->installEventFilter(this);
+      cbox->setStyleSheet(
+          "QCheckBox#monitorcheck{"
+          "color: #cdd6f4;"
+          "font-size: 14px;"
+          "font-weight: bold;"
+          "background: transparent;"
+          "border-radius: 10px;"
+          "}"
+          "QCheckBox::indicator {"
+          "    background-color: #2e3440;" // Dark grey/blue background for the
+                                           // box
+          "    border: 2px solid #4c566a;" // Border color around the box
+          "    border-radius: 4px;"        // Rounded corners
+          "    width: 16px;"               // Width of the box
+          "    height: 16px;"              // Height of the box
+          "}"
+          "QCheckBox::indicator:hover {"
+          "    border: 2px solid #81a1c1;" // Highlight color on hover
+          "}"
+          "QCheckBox::indicator:checked {"
+          "    background-color: #88c0d0;" // Background color when checked
+          "}");
+      monitor_box->addWidget(cbox);
+    }
+    m_monitor_box = monitor_box;
+  } else {
+    QLabel *monLabel = new QLabel(
+        QString::fromStdString(Config::getInstance().monitors[0]), moncont);
+    monLabel->setStyleSheet(
+        "QLabel{"
+        "color: " +
+        QString::fromStdString(Config::getInstance()
+                                   .colors["special"]
+                                   .get<nlohmann::json>()["foreground"]
+                                   .get<string>()) +
+        ";"
+        "font-size: 14px;"
+        "font-weight: bold;"
+        "background: transparent;"
+        "border-radius: 10px;"
+        "}");
+    monitor_box->addWidget(monLabel);
+  }
+  QPushButton *exit = new QPushButton(moncont);
+  exit->setObjectName("exit");
+  exit->setText("Exit");
+  exit->installEventFilter(this);
+  exit->setMinimumWidth(50);
+  exit->setStyleSheet(
+      "QPushButton#exit{"
+      "color: #cdd6f4;"
+      "background-color: #3e4450;" // Dark grey/blue
+                                   // background for the box
+      "border: 2px solid;"
+      "border-color #4c566a;" // Border color around the box
+      "border-radius: 4px;"   // Rounded corners
+      "width: 16px;"          // Width of the box
+      "height: 16px;"         // Height of the box
+      "}"
+      "QPushButton#exit:hover {"
+      "    background-color: #2e3440;" // Highlight color on hover
+      "}"
+      "QPushButton#exit:pressed {"
+      "    background-color: #000000;" // Background color when checked
+      "}");
+  monitor_box->addWidget(exit);
+  containerLayout->addWidget(monitorscroll);
 
   QScrollArea *m_scrollArea = new QScrollArea(container);
   m_scrollArea->setWidgetResizable(
@@ -62,7 +186,12 @@ ShellWindow::ShellWindow(QWidget *parent) : QWidget(parent) {
       "    border-radius: 5px;"
       "}"
       "QScrollBar::handle:vertical {"
-      "    background: #00adb5;"
+      "    background: " +
+      QString::fromStdString(Config::getInstance()
+                                 .colors["special"]
+                                 .get<nlohmann::json>()["cursor"]
+                                 .get<string>()) +
+      ";"
       "    border-radius: 5px;"
       "}"
       "QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {"
@@ -85,7 +214,7 @@ ShellWindow::ShellWindow(QWidget *parent) : QWidget(parent) {
 }
 
 bool ShellWindow::eventFilter(QObject *watched, QEvent *event) {
-  QWidget *hoveredWidget = qobject_cast<QWidget *>(watched);
+  cardWidget *hoveredWidget = qobject_cast<cardWidget *>(watched);
 
   if (hoveredWidget && hoveredWidget->objectName() == "CardContainer") {
     if (event->type() == QEvent::HoverEnter) {
@@ -107,6 +236,9 @@ bool ShellWindow::eventFilter(QObject *watched, QEvent *event) {
       const int maxColumns = 4;
 
       switch (keyEvent->key()) {
+      case Qt::Key_Escape:
+        _exit(0);
+        break;
       case Qt::Key_Left:
         targetCol--;
         if (targetCol < 0) {
@@ -136,7 +268,23 @@ bool ShellWindow::eventFilter(QObject *watched, QEvent *event) {
       case Qt::Key_Return:
       case Qt::Key_Enter:
         qDebug() << "Wallpaper Selected via Keyboard Enter key!";
-        return true;
+        if (Config::getInstance().monitors.size() > 1) {
+          for (int x = 0; x < m_monitor_box->count(); x++) {
+            QCheckBox *item =
+                qobject_cast<QCheckBox *>(m_monitor_box->itemAt(x)->widget());
+            if (item && item->isChecked()) {
+              setwallpaper(hoveredWidget->getState(),
+                           item->text().toStdString());
+              write_wallpapers(Config::getInstance().metadata,
+                               Config::getInstance().activemons);
+            }
+          }
+        } else {
+          setwallpaper(hoveredWidget->getState(),
+                       Config::getInstance().monitors[0]);
+          write_wallpapers(Config::getInstance().metadata,
+                           Config::getInstance().activemons);
+        }
       default:
         return QWidget::eventFilter(watched, event);
       }
@@ -152,14 +300,86 @@ bool ShellWindow::eventFilter(QObject *watched, QEvent *event) {
         }
       }
       return true; // Key handled completely
+    } else if (event->type() == QEvent::MouseButtonPress) {
+      // 2. Cast the generic QEvent to a QMouseEvent
+      auto *mouseEvent = static_cast<QMouseEvent *>(event);
+
+      // 3. Verify if it was a Left Click
+      if (mouseEvent->button() == Qt::LeftButton) {
+        qDebug() << "Left click detected on object:" << watched->objectName();
+
+        if (Config::getInstance().monitors.size() > 1) {
+          for (int x = 0; x < m_monitor_box->count(); x++) {
+            QCheckBox *item =
+                qobject_cast<QCheckBox *>(m_monitor_box->itemAt(x)->widget());
+            if (item && item->isChecked()) {
+              setwallpaper(hoveredWidget->getState(),
+                           item->text().toStdString());
+              write_wallpapers(Config::getInstance().metadata,
+                               Config::getInstance().activemons);
+            }
+          }
+        } else {
+          setwallpaper(hoveredWidget->getState(),
+                       Config::getInstance().monitors[0]);
+          write_wallpapers(Config::getInstance().metadata,
+                           Config::getInstance().activemons);
+        }
+        return false;
+      }
     }
     if (event->type() == QEvent::HoverLeave) {
       return true;
     }
+  } else {
+    QPushButton *label = qobject_cast<QPushButton *>(watched);
+    if (label) {
+      if (event->type() == QEvent::MouseButtonPress) {
+        // 2. Cast the generic QEvent to a QMouseEvent
+        auto *mouseEvent = static_cast<QMouseEvent *>(event);
+
+        // 3. Verify if it was a Left Click
+        if (mouseEvent->button() == Qt::LeftButton) {
+          _exit(0);
+          return false;
+        }
+      }
+    } else if (event->type() == QEvent::Wheel) {
+      qDebug() << watched->objectName();
+      if (auto *scrollArea = qobject_cast<QScrollArea *>(watched->parent())) {
+        if (scrollArea->objectName() == "Horizontal_scroll") {
+          auto *wheelEvent = static_cast<QWheelEvent *>(event);
+          QScrollBar *hBar = scrollArea->horizontalScrollBar();
+
+          // 1. Try Wayland/Touchpad high-precision pixel scrolling first
+          QPoint pixelDelta = wheelEvent->pixelDelta();
+          if (!pixelDelta.isNull()) {
+            // Wayland touchpad scrolling typically outputs inverted matching
+            // vectors. We consume the vertical component (y) to scroll
+            // horizontally.
+            hBar->setValue(hBar->value() - pixelDelta.y());
+            event->accept();
+            return true;
+          }
+
+          // 2. Fallback for traditional discrete mouse wheels
+          QPoint angleDelta = wheelEvent->angleDelta();
+          if (angleDelta.y() != 0) {
+            // Standard mouse wheel steps are multiples of 120.
+            // Dividing by 4 gives a smooth ~30px scroll stride per step
+            // click.
+            int scrollStep = angleDelta.y() / 4;
+            hBar->setValue(hBar->value() - scrollStep);
+            event->accept();
+            return true;
+          }
+        }
+      }
+    }
+    return QWidget::eventFilter(watched, event);
   }
   return QWidget::eventFilter(watched, event);
 }
-
 void ShellWindow::selectNewCard(QWidget *newCard) {
   if (currentSelectedCard == newCard)
     return;
@@ -194,22 +414,23 @@ void ShellWindow::getWallpapers(std::vector<State> userWallpapers,
   const int columns = 4;
   int row = 0;
   int col = 0;
-  for (const auto &wallpaper : m_userWallpapers) {
-    QWidget *card = new QWidget();
+  for (auto &wallpaper : m_userWallpapers) {
+    // cardWidget *card = new cardWidget();
+    cardWidget *card = new cardWidget();
     card->setFixedSize(274, 205);
     card->setObjectName("CardContainer");
     card->setFocusPolicy(Qt::StrongFocus);
-    card->setStyleSheet("QWidget#CardContainer {"
+    card->setStyleSheet("cardWidget#CardContainer {"
                         "  background-color: #313244;"
                         "  border-radius: 10px;"
                         "}"
-                        "QWidget#CardContainer[selected='true'] {"
+                        "cardWidget#CardContainer[selected='true'] {"
                         "  background-color: #111204;"
                         "}");
-
     card->setProperty("selected", false);
     card->installEventFilter(this);
     card->setAttribute(Qt::WA_Hover, true);
+    card->setState(wallpaper);
     QVBoxLayout *cardLayout = new QVBoxLayout(card);
     cardLayout->setContentsMargins(8, 8, 8, 8);
     cardLayout->setSpacing(5);
@@ -272,19 +493,19 @@ void ShellWindow::smoothEnsureWidgetVisible(QScrollArea *scrollArea,
   if (!scrollArea || !childWidget)
     return;
 
-  // 1. Calculate the position of the child widget relative to the scroll area's
-  // inner widget
+  // 1. Calculate the position of the child widget relative to the scroll
+  // area's inner widget
   QWidget *scrollWidget = scrollArea->widget();
   if (!scrollWidget)
     return;
 
-  // Map the top-left corner of the target widget to the coordinate system of
-  // the container content
+  // Map the top-left corner of the target widget to the coordinate system
+  // of the container content
   QPoint childPos = childWidget->mapTo(scrollWidget, QPoint(0, 0));
 
   // 2. Determine target positions centered or aligned within the viewport
-  // Adjust these formulas if you prefer custom margins like the default 50px in
-  // ensureWidgetVisible
+  // Adjust these formulas if you prefer custom margins like the default
+  // 50px in ensureWidgetVisible
   int targetX = childPos.x() -
                 (scrollArea->viewport()->width() - childWidget->width()) / 2;
   int targetY = childPos.y() -
@@ -318,4 +539,8 @@ void ShellWindow::smoothEnsureWidgetVisible(QScrollArea *scrollArea,
     animY->setEasingCurve(QEasingCurve::OutSine);
     animY->start(QAbstractAnimation::DeleteWhenStopped);
   }
+}
+
+cardWidget::cardWidget(QWidget *parent) : QWidget(parent) {
+  this->setAttribute(Qt::WA_StyledBackground, true);
 }

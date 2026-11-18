@@ -14,3 +14,9 @@ readwrite.h/cpp
 cwallpaper.cpp:
 	print_metadata: prints metadata from central list created by read_wallpapers
 	main: main function, start of program
+changewp.h/cpp:
+	change the wallpaper
+colorpallet.h/cpp:
+	set the ui colorpallet
+cwallui subproject:
+	adds a graphical user interface

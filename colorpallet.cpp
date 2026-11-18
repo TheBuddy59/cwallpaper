@@ -76,6 +76,26 @@ bool createColorPallet(const std::string &path, const std::string &name) {
       int exit_code = WEXITSTATUS(status);
       if (exit_code == 0) {
         purgeSandboxFolder();
+        if (!std::filesystem::exists(Config::getInstance().HOME +
+                                     "/.config/wallpaper-manager/" + name +
+                                     "/")) {
+          std::filesystem::create_directory(Config::getInstance().HOME +
+                                            "/.config/wallpaper-manager/" +
+                                            name + "/");
+        }
+        if (!std::filesystem::exists(Config::getInstance().HOME +
+                                     "/.config/wallpaper-manager/" + name +
+                                     "/colorscheme.json")) {
+          std::filesystem::create_symlink(
+              Config::getInstance().color_pallet_path + "/" + name + ".json",
+              Config::getInstance().HOME + "/.config/wallpaper-manager/" +
+                  name + "/colorscheme.json");
+        }
+        if (!path.empty()) {
+          std::filesystem::create_symlink(
+              path, Config::getInstance().HOME + "/.config/wallpaper-manager/" +
+                        name + "/preview");
+        }
         return true;
       } else {
         std::cerr << "pywall exited with error: " << exit_code << "\n";
@@ -121,6 +141,13 @@ bool applyColorPallet(const State &name, bool retry = true) {
     if (WIFEXITED(status)) {
       int exit_code = WEXITSTATUS(status);
       if (exit_code == 0) {
+        std::filesystem::remove(Config::getInstance().HOME +
+                                "/.config/wallpaper-manager/active_theme.json");
+        std::filesystem::create_symlink(
+            Config::getInstance().color_pallet_path + "/" + name.nickname +
+                ".json",
+            Config::getInstance().HOME +
+                "/.config/wallpaper-manager/active_theme.json");
         return true;
       } else if (exit_code == 1) {
         std::cerr << "pywall exited with error: " << exit_code << "\n";

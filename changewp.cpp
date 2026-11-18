@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <csignal>
 #include <cstdint>
+#include <cstdlib>
 #include <dirent.h>
 #include <fstream>
 #include <glob.h>
@@ -24,63 +25,73 @@ void setwallpaper(const State &state, const string &monitor) {
     cout << "oom" << endl;
     exit(1);
   } else if (pid == 0) {
-    vector<string> command_list;
-    istringstream stream;
-    string word;
-    if (state.type == "image") {
-      stream = istringstream(Config::getInstance().image_command);
-      while (stream >> word) {
-        if (word == "{display}") {
-          command_list.push_back(monitor);
-        } else if (word == "{path}") {
-          if (holds_alternative<string>(state.path)) {
+    pid_t pid = fork();
+    if (pid < 0) {
+      cout << "oom" << endl;
+    } else if (pid > 0) {
+      _exit(0);
+    } else if (pid == 0) {
+      setsid();
+      vector<string> command_list;
+      istringstream stream;
+      string word;
+      if (state.type == "image") {
+        stream = istringstream(Config::getInstance().image_command);
+        while (stream >> word) {
+          if (word == "{display}") {
+            command_list.push_back(monitor);
+          } else if (word == "{path}") {
+            if (holds_alternative<string>(state.path)) {
+              command_list.push_back(get<string>(state.path));
+            } else {
+              cerr << "wrong type" << endl;
+              exit(1);
+            }
+          } else {
+            command_list.push_back(word);
+          }
+        }
+      } else if (state.type == "video") {
+        stream = istringstream(Config::getInstance().video_command);
+        while (stream >> word) {
+          if (word == "{opts}") {
+            command_list.push_back(Config::getInstance().mpv_paper_options);
+          } else if (word == "{display}") {
+            command_list.push_back(monitor);
+          } else if (word == "{path}" &&
+                     holds_alternative<string>(state.path)) {
             command_list.push_back(get<string>(state.path));
           } else {
-            cerr << "wrong type" << endl;
-            exit(1);
+            command_list.push_back(word);
           }
-        } else {
-          command_list.push_back(word);
         }
-      }
-    } else if (state.type == "video") {
-      stream = istringstream(Config::getInstance().video_command);
-      while (stream >> word) {
-        if (word == "{opts}") {
-          command_list.push_back(Config::getInstance().mpv_paper_options);
-        } else if (word == "{display}") {
-          command_list.push_back(monitor);
-        } else if (word == "{path}" && holds_alternative<string>(state.path)) {
-          command_list.push_back(get<string>(state.path));
-        } else {
-          command_list.push_back(word);
-        }
-      }
-    } else {
-      if (holds_alternative<uint64_t>(state.path)) {
-        stream = istringstream(Config::getInstance().wallpaper_engine_command);
       } else {
-        cerr << "type unsupported" << endl;
-        exit(1);
-      }
-      while (stream >> word) {
-        if (word == "{id}") {
-          command_list.push_back(to_string(get<uint64_t>(state.path)));
-        } else if (word == "{display}") {
-          command_list.push_back(monitor);
+        if (holds_alternative<uint64_t>(state.path)) {
+          stream =
+              istringstream(Config::getInstance().wallpaper_engine_command);
         } else {
-          command_list.push_back(word);
+          cerr << "type unsupported" << endl;
+          exit(1);
+        }
+        while (stream >> word) {
+          if (word == "{id}") {
+            command_list.push_back(to_string(get<uint64_t>(state.path)));
+          } else if (word == "{display}") {
+            command_list.push_back(monitor);
+          } else {
+            command_list.push_back(word);
+          }
         }
       }
-    }
-    applyColorPallet(state);
-    vector<char *> argv;
-    for (auto &str : command_list) {
-      argv.push_back(&str[0]);
-    }
-    argv.push_back(nullptr);
-    if (!argv.empty() && argv[0] != nullptr) {
-      execvp(argv[0], argv.data());
+      applyColorPallet(state);
+      vector<char *> argv;
+      for (auto &str : command_list) {
+        argv.push_back(&str[0]);
+      }
+      argv.push_back(nullptr);
+      if (!argv.empty() && argv[0] != nullptr) {
+        execvp(argv[0], argv.data());
+      }
     }
   }
   active temp;
