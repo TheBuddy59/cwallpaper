@@ -60,14 +60,14 @@ Config::Config()
       wallpaper_engine_path(HOME +
                             "/.steam/steam/steamapps/workshop/content/431960/"),
       video_command(
-          "mpvpaper -o {opts} {display} {path}" /*options,monitor,path*/),
-      image_command("swaybg -o {display} -i {path} -m fill"),
-      wallpaper_engine_command("linux-wallpaperengine {} --screen-root {} "
+          "/bin/mpvpaper -o {opts} {display} {path}" /*options,monitor,path*/),
+      image_command("/bin/swaybg -o {display} -i {path} -m fill"),
+      wallpaper_engine_command("/bin/linux-wallpaperengine {} --screen-root {} "
                                "--fps 30 --layer background"),
       pywal_gen_command(
-          "wal --backend colorthief -i {path} --saturate 0.8 -a 0.8 "
+          "/bin/wal --backend colorthief -i {path} --saturate 0.8 -a 0.8 "
           "-n -p {name} -s -t"),
-      pywal_apply_command("wal --theme {name} -n"),
+      pywal_apply_command("/bin/wal --theme {name} -n"),
       mpv_paper_options(
           "-o '--no-osc --no-osd-bar --no-input-default-bindings "
           "--really-quiet --loop-file=inf --no-audio --mute=yes --panscan=1 "

@@ -1,0 +1,5 @@
+set(__QT_DEPLOY_TARGETS "cwallui;cwallpaper")
+set(__QT_DEPLOY_TARGET_cwallui_FILE /home/buddy/manbuild/cwallpaper/ui/cwallui)
+set(__QT_DEPLOY_TARGET_cwallui_TYPE EXECUTABLE)
+set(__QT_DEPLOY_TARGET_cwallpaper_FILE /home/buddy/manbuild/cwallpaper/cwallpaper)
+set(__QT_DEPLOY_TARGET_cwallpaper_TYPE EXECUTABLE)

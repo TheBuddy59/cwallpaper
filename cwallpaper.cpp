@@ -1,10 +1,14 @@
 #include "changewp.h"
 #include "config.h"
 #include "readwrite.h"
+#include "ui/cwallui.h"
+#include <QApplication>
+#include <QtEnvironmentVariables>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
 #include <iostream>
+#include <iterator>
 #include <nlohmann/json.hpp>
 #include <string>
 #include <sys/types.h>
@@ -49,15 +53,27 @@ int main(int argc, char *argv[]) {
   Config::getInstance().loadFile();
   int i = 1;
   if (i == argc) {
-    cout << "usage: cwallpaper <option>" << endl;
-    cout << "options:\n -i: init/autostart\n -p: print wallpapers\n -a "
-            "id/nickname: set the specified wallpaper on all monitors\n -s "
-            "id/nickname monitor: set the specified wallpaper on specific "
-            "monitor"
-         << endl;
-    cout << "example:\n cwallpaper -s hyprlandwall2 DP-1" << endl;
+    // Force native Wayland layer shell rendering
+    Config::getInstance().init();
+    Config::getInstance().loadFile();
+    qputenv("QT_QPA_PLATFORM", "wayland");
+    QApplication app(argc, argv);
+    vector<string> monitors = Config::getInstance().monitors;
+    std::vector<active> activeWallpapers = read_Active();
+    std::vector<State> userwallpapers = read_wallpapers();
+    std::vector<State> wallpaper_engine = read_we_projects();
 
-    exit(0);
+    userwallpapers.reserve(userwallpapers.size() + wallpaper_engine.size());
+    userwallpapers.insert(userwallpapers.end(),
+                          std::make_move_iterator(wallpaper_engine.begin()),
+                          std::make_move_iterator(wallpaper_engine.end()));
+    wallpaper_engine.clear();
+    ShellWindow window;
+
+    window.getWallpapers(userwallpapers, activeWallpapers);
+    window.show();
+
+    return app.exec();
   }
   while (i < argc) {
     if (strcmp(argv[i], "-p") == 0) {
@@ -67,6 +83,16 @@ int main(int argc, char *argv[]) {
       export_weproj();
       cout << "}" << endl;
       i += 1; // Advance past "-p"
+    } else if (strcmp(argv[i], "-h") == 0) {
+      cout << "usage: cwallpaper <option>" << endl;
+      cout << "options:\n -i: init/autostart\n -p: print wallpapers\n -a "
+              "id/nickname: set the specified wallpaper on all monitors\n -s "
+              "id/nickname monitor: set the specified wallpaper on specific "
+              "monitor"
+           << endl;
+      cout << "example:\n cwallpaper -s hyprlandwall2 DP-1" << endl;
+
+      exit(0);
     } else if (strcmp(argv[i], "-s") == 0) {
       // Safety check: ensure there is at least an ID/nickname argument
       // following "-s"

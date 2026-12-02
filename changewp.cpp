@@ -151,7 +151,7 @@ void exec_cmd(const string command) {
     cerr << "fork failed, are we out of memory?" << endl;
   } else if (pid == 0) {
     setsid();
-    execvp(argv[0], argv.data());
+    execv(argv[0], argv.data());
     std::cerr << "process failed to run" << endl;
     std::exit(1);
   }
