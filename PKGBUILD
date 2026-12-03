@@ -1,7 +1,7 @@
 # Maintainer: TheBuddy59 TheSilvie59@gmail.com
 pkgname=cwallpaper
 _reponame=cwallpaper
-pkgver=0.9
+pkgver=0.9.1
 pkgrel=1
 pkgdesc="A wallpaper utility for Wayland/Hyprland written in C++/Qt"
 arch=('x86_64')
