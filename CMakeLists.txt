@@ -1,12 +1,10 @@
 cmake_minimum_required(VERSION 3.16)
 project(cwallpaper CXX)
-include(ExternalProject)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 add_executable(cwallpaper cwallpaper.cpp config.cpp readwrite.cpp colorpallet.cpp changewp.cpp ui/cwallui.cpp)
-add_subdirectory(ui)
 add_library(cwallpaper_headers INTERFACE)
 find_package(Qt6 REQUIRED COMPONENTS Core Gui GuiPrivate Widgets WaylandClient)
 find_package(LayerShellQt REQUIRED)
