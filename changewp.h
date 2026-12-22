@@ -6,11 +6,11 @@ using namespace std;
 
 void killall_wallpapers();
 
-void killall_wallpapers(string monitor);
+void killall_wallpapers(vector<string> monitors);
 
 void kill_wallpaper(active tokill);
 
-void setwallpaper(const State &state, const string &monitor);
+void setwallpaper(const State &state, const vector<string> &monitor);
 
 void setwallpaper(const active &item);
 

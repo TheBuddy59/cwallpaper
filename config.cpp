@@ -62,7 +62,7 @@ Config::Config()
       video_command(
           "/bin/mpvpaper -o {opts} {display} {path}" /*options,monitor,path*/),
       image_command("/bin/swaybg -o {display} -i {path} -m fill"),
-      wallpaper_engine_command("/bin/linux-wallpaperengine {} --screen-root {} "
+      wallpaper_engine_command("/bin/linux-wallpaperengine {id} {display} "
                                "--fps 30 --layer background"),
       pywal_gen_command(
           "/bin/wal --backend colorthief -i {path} --saturate 0.8 -a 0.8 "
@@ -73,13 +73,6 @@ Config::Config()
           "--really-quiet --loop-file=inf --no-audio --mute=yes --panscan=1 "
           "--no-resume-playback --vf=fps=24 --hwdec=vaapi --vo=vaapi'"),
       color_pallet_path(HOME + "/.config/wal/colorschemes/dark/") {};
-
-void Config::init() {
-  activemons = read_Active();
-  metadata = read_wallpapers();
-  monitors = get_monitors();
-  colors = get_colors();
-}
 
 bool Config::loadFile() {
   std::ifstream file(HOME + "/.config/wallpaper-manager/config.conf");
@@ -116,3 +109,12 @@ bool Config::loadFile() {
   file.close();
   return true;
 }
+
+void Config::init() {
+  activemons = read_Active();
+  metadata = read_wallpapers();
+  monitors = get_monitors();
+  colors = get_colors();
+  this->loadFile();
+}
+void Config::setspan() { span = true; }

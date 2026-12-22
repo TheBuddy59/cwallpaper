@@ -18,8 +18,8 @@
 #include <variant>
 #include <vector>
 
-void setwallpaper(const State &state, const string &monitor) {
-  killall_wallpapers(monitor);
+void setwallpaper(const State &state, const vector<string> &monitors) {
+  killall_wallpapers(monitors);
   pid_t pid = fork();
   if (pid < 0) {
     cout << "oom" << endl;
@@ -36,33 +36,37 @@ void setwallpaper(const State &state, const string &monitor) {
       istringstream stream;
       string word;
       if (state.type == "image") {
-        stream = istringstream(Config::getInstance().image_command);
-        while (stream >> word) {
-          if (word == "{display}") {
-            command_list.push_back(monitor);
-          } else if (word == "{path}") {
-            if (holds_alternative<string>(state.path)) {
-              command_list.push_back(get<string>(state.path));
+        for (const auto &monitor : monitors) {
+          stream = istringstream(Config::getInstance().image_command);
+          while (stream >> word) {
+            if (word == "{display}") {
+              command_list.push_back(monitor);
+            } else if (word == "{path}") {
+              if (holds_alternative<string>(state.path)) {
+                command_list.push_back(get<string>(state.path));
+              } else {
+                cerr << "wrong type" << endl;
+                exit(1);
+              }
             } else {
-              cerr << "wrong type" << endl;
-              exit(1);
+              command_list.push_back(word);
             }
-          } else {
-            command_list.push_back(word);
           }
         }
       } else if (state.type == "video") {
         stream = istringstream(Config::getInstance().video_command);
-        while (stream >> word) {
-          if (word == "{opts}") {
-            command_list.push_back(Config::getInstance().mpv_paper_options);
-          } else if (word == "{display}") {
-            command_list.push_back(monitor);
-          } else if (word == "{path}" &&
-                     holds_alternative<string>(state.path)) {
-            command_list.push_back(get<string>(state.path));
-          } else {
-            command_list.push_back(word);
+        for (const auto &monitor : monitors) {
+          while (stream >> word) {
+            if (word == "{opts}") {
+              command_list.push_back(Config::getInstance().mpv_paper_options);
+            } else if (word == "{display}") {
+              command_list.push_back(monitor);
+            } else if (word == "{path}" &&
+                       holds_alternative<string>(state.path)) {
+              command_list.push_back(get<string>(state.path));
+            } else {
+              command_list.push_back(word);
+            }
           }
         }
       } else {
@@ -73,16 +77,34 @@ void setwallpaper(const State &state, const string &monitor) {
           cerr << "type unsupported" << endl;
           exit(1);
         }
+
         while (stream >> word) {
           if (word == "{id}") {
             command_list.push_back(to_string(get<uint64_t>(state.path)));
           } else if (word == "{display}") {
-            command_list.push_back(monitor);
+            if (!Config::getInstance().span) {
+              for (uint x = 0; x < monitors.size(); x++) {
+                command_list.push_back("--screen-root");
+                command_list.push_back(monitors[x]);
+              }
+            } else {
+              command_list.push_back("--screen-span");
+              string temp;
+              for (uint x = 0; x < monitors.size(); x++) {
+                if (x == 0) {
+                  temp += monitors[x];
+                } else {
+                  temp += ("," + monitors[x]);
+                }
+              }
+              command_list.push_back(temp);
+            }
           } else {
             command_list.push_back(word);
           }
         }
       }
+
       applyColorPallet(state);
       vector<char *> argv;
       for (auto &str : command_list) {
@@ -94,26 +116,37 @@ void setwallpaper(const State &state, const string &monitor) {
       }
     }
   }
-  active temp;
-  temp.type = state.type;
-  if (holds_alternative<string>(state.path)) {
-    temp.path = get<string>(state.path);
-    temp.id = 0;
-  } else {
-    temp.id = get<uint64_t>(state.path);
-    temp.path = "";
-  }
-  temp.monitor = monitor;
-  temp.name = state.nickname;
-  auto it = std::find_if(
-      Config::getInstance().activemons.begin(),
-      Config::getInstance().activemons.end(),
-      [&temp](const active &a) { return a.monitor == temp.monitor; });
+  if (!Config::getInstance().span) {
+    for (const auto &monitor : monitors) {
+      active temp;
+      temp.type = state.type;
+      if (holds_alternative<string>(state.path)) {
+        temp.path = get<string>(state.path);
+        temp.id = 0;
+      } else {
+        temp.id = get<uint64_t>(state.path);
+        temp.path = "";
+      }
+      temp.monitor = monitor;
+      temp.name = state.nickname;
+      auto it = std::find_if(
+          Config::getInstance().activemons.begin(),
+          Config::getInstance().activemons.end(),
+          [&temp](const active &a) { return a.monitor == temp.monitor; });
 
-  if (it != Config::getInstance().activemons.end()) {
-    *it = temp; // replace the old active with temp
+      if (it != Config::getInstance().activemons.end()) {
+        *it = temp; // replace the old active with temp
+      } else {
+        Config::getInstance().activemons.push_back(
+            temp); // no match, add new entry
+      }
+    }
   } else {
-    Config::getInstance().activemons.push_back(temp); // no match, add new entry
+    wallspan sp;
+    sp.state = state;
+    sp.monitors = monitors;
+    Config::getInstance().wallspans.clear();
+    Config::getInstance().wallspans.push_back(sp);
   }
 }
 
@@ -126,7 +159,7 @@ void setwallpaper(const active &item) {
     temp.path = item.path;
   }
   temp.type = item.type;
-  setwallpaper(temp, item.monitor);
+  setwallpaper(temp, {item.monitor});
 }
 
 void exec_cmd(const string command) {
@@ -165,10 +198,12 @@ void killall_wallpapers() {
   killProcesses("mpvpaper");
 }
 
-void killall_wallpapers(string monitor) {
-  killProcesses("linux-wallpaperengine", monitor);
-  killProcesses("swaybg", monitor);
-  killProcesses("mpvpaper", monitor);
+void killall_wallpapers(vector<string> monitors) {
+  for (const auto &monitor : monitors) {
+    killProcesses("linux-wallpaperengine", monitor);
+    killProcesses("swaybg", monitor);
+    killProcesses("mpvpaper", monitor);
+  }
 }
 
 void kill_wallpaper(active tokill) {
@@ -256,7 +291,7 @@ void killProcesses(const std::string &targetBinary,
           if (pid == getpid())
             continue; // Prevent self-termination
 
-          if (kill(pid, SIGTERM) == 0) {
+          if (kill(pid, SIGKILL) == 0) {
             std::cout << "Successfully killed PID " << pid << " ("
                       << proc.binaryName << ") containing argument \""
                       << targetArg << "\"\n";

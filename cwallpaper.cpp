@@ -50,7 +50,6 @@ void print_metadata(vector<State> data) {
 
 int main(int argc, char *argv[]) {
   Config::getInstance().init();
-  Config::getInstance().loadFile();
   int i = 1;
   if (i == argc) {
     // Force native Wayland layer shell rendering
@@ -88,11 +87,17 @@ int main(int argc, char *argv[]) {
       cout << "options:\n -i: init/autostart\n -p: print wallpapers\n -a "
               "id/nickname: set the specified wallpaper on all monitors\n -s "
               "id/nickname monitor: set the specified wallpaper on specific "
-              "monitor"
+              "monitor \n"
+              "--span, span one wallpaper on multiple displays, place before "
+              "and use with -s/-a\n"
+              "-k: kill all active wallpaper instances\n"
            << endl;
       cout << "example:\n cwallpaper -s hyprlandwall2 DP-1" << endl;
 
       exit(0);
+    } else if (strcmp(argv[i], "--span") == 0) {
+      Config::getInstance().setspan();
+      continue;
     } else if (strcmp(argv[i], "-s") == 0) {
       // Safety check: ensure there is at least an ID/nickname argument
       // following "-s"
@@ -117,21 +122,24 @@ int main(int argc, char *argv[]) {
               }
               return false;
             });
+        bool monitor_exists = true;
+        vector<string> monitors;
+        while (monitor_exists) {
+          if (stat != projects.end()) {
+            // Safety check: check if the NEXT argument (the monitor) exists
+            if (i + 1 >= argc) {
+              cerr << "no monitor" << endl;
+              exit(1);
+            }
+            i += 1; // Move to the monitor argument
 
-        if (stat != projects.end()) {
-          // Safety check: check if the NEXT argument (the monitor) exists
-          if (i + 1 >= argc) {
-            cerr << "no monitor" << endl;
-            exit(1);
+            if (find(Config::getInstance().monitors.begin(),
+                     Config::getInstance().monitors.end(),
+                     argv[i]) != Config::getInstance().monitors.end()) {
+              monitors.push_back(string(argv[i]));
+            }
           }
-          i += 1; // Move to the monitor argument
-
-          if (find(Config::getInstance().monitors.begin(),
-                   Config::getInstance().monitors.end(),
-                   argv[i]) != Config::getInstance().monitors.end()) {
-            string str(argv[i]);
-            setwallpaper(*stat, str);
-          }
+          setwallpaper(*stat, monitors);
         }
       } else {
         string name = argv[i];
@@ -152,7 +160,7 @@ int main(int argc, char *argv[]) {
                    Config::getInstance().monitors.end(),
                    argv[i]) != Config::getInstance().monitors.end()) {
             string str(argv[i]);
-            setwallpaper(*stat0, str);
+            setwallpaper(*stat0, {str});
           }
         } else {
           cerr << "not a name of wallpaper" << endl;
@@ -199,7 +207,7 @@ int main(int argc, char *argv[]) {
 
         if (stat != projects.end()) {
           for (const string &str : Config::getInstance().monitors) {
-            setwallpaper(*stat, str);
+            setwallpaper(*stat, {str});
           }
         }
       } else {
@@ -211,25 +219,34 @@ int main(int argc, char *argv[]) {
 
         if (stat0 != Config::getInstance().metadata.end()) {
           for (const string &str : Config::getInstance().monitors) {
-            setwallpaper(*stat0, str);
+            setwallpaper(*stat0, {str});
           }
         }
       }
 
       i += 1;
     } else if (strcmp(argv[i], "-i") == 0) {
+      killall_wallpapers();
       for (active &st : Config::getInstance().activemons) {
-        setwallpaper(st);
+        if (find(Config::getInstance().monitors.begin(),
+                 Config::getInstance().monitors.end(),
+                 st.monitor.c_str()) != Config::getInstance().monitors.end()) {
+          setwallpaper(st);
+        }
       }
       i += 1;
+    } else if (strcmp(argv[i], "-k") == 0) {
+      killall_wallpapers();
+      i += 1;
     } else {
-      // i += 1; // Fallback to handle unknown tokens and prevent infinite loops
-      cout << "unknown option: " << argv[i] << endl;
       cout << "usage: cwallpaper <option>" << endl;
       cout << "options:\n -i: init/autostart\n -p: print wallpapers\n -a "
               "id/nickname: set the specified wallpaper on all monitors\n -s "
               "id/nickname monitor: set the specified wallpaper on specific "
-              "monitor"
+              "monitor \n"
+              "--span, span one wallpaper on multiple displays, place before "
+              "and use with -s/-a\n"
+              "-k: kill all active wallpaper instances\n"
            << endl;
       cout << "example:\n cwallpaper -s hyprlandwall2 DP-1" << endl;
       exit(0);

@@ -274,14 +274,14 @@ bool ShellWindow::eventFilter(QObject *watched, QEvent *event) {
                 qobject_cast<QCheckBox *>(m_monitor_box->itemAt(x)->widget());
             if (item && item->isChecked()) {
               setwallpaper(hoveredWidget->getState(),
-                           item->text().toStdString());
+                           {item->text().toStdString()});
               write_wallpapers(Config::getInstance().metadata,
                                Config::getInstance().activemons);
             }
           }
         } else {
           setwallpaper(hoveredWidget->getState(),
-                       Config::getInstance().monitors[0]);
+                       {Config::getInstance().monitors[0]});
           write_wallpapers(Config::getInstance().metadata,
                            Config::getInstance().activemons);
         }
@@ -314,14 +314,14 @@ bool ShellWindow::eventFilter(QObject *watched, QEvent *event) {
                 qobject_cast<QCheckBox *>(m_monitor_box->itemAt(x)->widget());
             if (item && item->isChecked()) {
               setwallpaper(hoveredWidget->getState(),
-                           item->text().toStdString());
+                           {item->text().toStdString()});
               write_wallpapers(Config::getInstance().metadata,
                                Config::getInstance().activemons);
             }
           }
         } else {
           setwallpaper(hoveredWidget->getState(),
-                       Config::getInstance().monitors[0]);
+                       {Config::getInstance().monitors[0]});
           write_wallpapers(Config::getInstance().metadata,
                            Config::getInstance().activemons);
         }

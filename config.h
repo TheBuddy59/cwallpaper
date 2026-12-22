@@ -23,8 +23,11 @@ public:
   vector<active> activemons;
   vector<State> metadata;
   vector<string> monitors;
+  vector<wallspan> wallspans;
   nlohmann::json colors;
+  bool span = false;
   void init();
+  void setspan();
 
 private:
   Config();

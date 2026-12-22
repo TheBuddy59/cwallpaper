@@ -47,6 +47,11 @@ struct active {
   string path;
 };
 
+struct wallspan {
+  State state;
+  vector<string> monitors;
+};
+
 vector<State> read_wallpapers();
 void write_wallpapers(const vector<State> &metadata,
                       const vector<active> &active);

@@ -111,18 +111,24 @@ vector<active> read_Active() {
   MetadataFile.close();
   try {
     for (const auto &item : activedata.items()) {
-      active temp;
-      temp.monitor = item.key();
-      temp.type = item.value()["type"].get<string>();
-      if (temp.type == "wallpaperengine") {
-        temp.id = item.value()["id"].get<uint64_t>();
-        temp.path = "";
+      if (item.key().find("span_") != variant_npos) {
+        wallspan sp;
+        sp.state = item.value()["state"].get<State>();
+        sp.monitors = item.value()["monitors"].get<vector<string>>();
       } else {
-        temp.id = 0;
-        temp.path = item.value()["path"].get<string>();
+        active temp;
+        temp.monitor = item.key();
+        temp.type = item.value()["type"].get<string>();
+        if (temp.type == "wallpaperengine") {
+          temp.id = item.value()["id"].get<uint64_t>();
+          temp.path = "";
+        } else {
+          temp.id = 0;
+          temp.path = item.value()["path"].get<string>();
+        }
+        temp.name = item.value()["name"].get<string>();
+        activevect.push_back(temp);
       }
-      temp.name = item.value()["name"].get<string>();
-      activevect.push_back(temp);
     }
   } catch (json::parse_error &e) {
     cerr << "json error, missing or incorrect field: " << e.what() << endl;
@@ -182,6 +188,15 @@ void write_wallpapers(const vector<State> &metadata,
     output += "\"" + activedata[i].monitor + "\"" + ":" + j_item.dump();
     if (i < activedata.size() - 1) {
       output += ",\n";
+    } else if (Config::getInstance().wallspans.size() > 0) {
+      output += ",\n";
+      for (const auto &wallspan : Config::getInstance().wallspans) {
+        json j_item;
+        j_item["state"] = wallspan.state;
+        j_item["monitors"] = wallspan.monitors;
+        output += "\"" + string("span_") + wallspan.state.nickname + "\"" +
+                  ":" + j_item.dump();
+      }
     } else {
       output += "\n";
     }
